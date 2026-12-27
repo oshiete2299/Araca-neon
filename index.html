@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#1e221d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Arcane Neon v1.0</title>
+  <link rel="icon" href="./assets/ui/honor.png" />
+  <link rel="stylesheet" href="./assets/fonts/type.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./hud.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="atmoTint" class="atmo-tint" aria-hidden="true"></div>
+  <div id="vignetteLayer" class="vignette-layer" aria-hidden="true"></div>
+  <div id="fxPulseLayer" class="fx-pulse-layer" aria-hidden="true"></div>
+  <div id="launchVeil" class="launch-veil" aria-hidden="true"><span></span><span></span></div>
+
+  <div id="missionBanner" role="img" hidden><img src="./assets/ui/mission_letters/failed.png" alt=""></div>
+  <div id="lowHpVignette" class="low-hp-vignette"></div>
+
+
+  <button id="lobbyShowUiBtn" class="show-ui-fab hidden" type="button" aria-label="Hiện giao diện" data-glyph="view"></button>
+
+  <div id="lobbyOverlay" class="lobby-overlay">
+    <div class="wordmark"><img src="assets/ui/arcane.svg" alt="Arcane Neon"></div>
+    <div class="lobby-top-right">
+      <button id="lobbyHideUiBtn" class="icon-btn" type="button" aria-label="Ẩn giao diện" title="Ẩn giao diện" data-glyph="view"></button>
+      <div class="sky-panel">
+        <button id="lobbyWeatherBtn" type="button" title="Đổi thời tiết">Quang đãng</button>
+        <button id="lobbyLightBtn" type="button" title="Đổi ánh sáng">Sáng</button>
+      </div>
+      <div class="gold-pill" title="Vàng trong kho">
+        <img src="assets/ui/bullion.png" alt="Vàng"><strong id="lobbyGold">0</strong>
+      </div>
+      <button id="lobbyMuteBtn" class="icon-btn" type="button" aria-label="Âm thanh" title="Âm thanh"></button>
+      <button id="lobbySettingsBtn" class="icon-btn" type="button" title="Cài đặt và lưu dữ liệu" aria-label="Cài đặt" data-glyph="settings"></button>
+    </div>
+
+    <nav class="lobby-side-nav" aria-label="Quản lý đội hình">
+      <button id="navHeroes" class="side-nav-btn" type="button"><img src="assets/ui/officer.png" alt=""><span class="nav-lbl">Đội hình</span></button>
+      <button id="navUpgrades" class="side-nav-btn" type="button"><img src="assets/ui/training.png" alt=""><span class="nav-lbl">Nâng cấp</span><span id="dotUpgrades" class="notif-dot hidden" aria-label="Có thể nâng cấp"></span></button>
+      <button id="navArtifacts" class="side-nav-btn" type="button"><img src="assets/ui/radar.png" alt=""><span class="nav-lbl">Cổ vật</span></button>
+      <button id="navGacha" class="side-nav-btn" type="button"><img src="assets/ui/supply.png" alt=""><span class="nav-lbl">Quay rương</span></button>
+      <button id="navCodex" class="side-nav-btn" type="button"><img src="assets/ui/optics.png" alt=""><span class="nav-lbl">Bách khoa</span></button>
+      <button id="navQuests" class="side-nav-btn" type="button"><img src="assets/ui/honor.png" alt=""><span class="nav-lbl">Thành tựu</span><span id="dotQuests" class="notif-dot hidden" aria-label="Có thưởng"></span></button>
+    </nav>
+
+    <aside id="lobbyDrawer" class="lobby-drawer collapsed" aria-labelledby="drawerTitle" inert>
+      <div class="drawer-head">
+        <h2 id="drawerTitle">Đội hình</h2>
+        <button id="drawerCloseBtn" class="panel-close" type="button" title="Đóng" aria-label="Đóng" data-glyph="close"></button>
+      </div>
+      <div id="drawerBody" class="drawer-body">
+        <div id="refundPanel" class="save-actions hidden">
+          <span class="art-info"></span>
+          <button id="refundUpgradesBtn" class="mini-cta ghost" type="button">Hoàn 100% Vàng</button>
+        </div>
+        <div id="drawerList"></div>
+        <div id="gachaPanel" class="gacha-box hidden">
+          <div class="gacha-scene" aria-hidden="true">
+            <div class="gacha-rays"></div>
+            <img src="assets/ui/supply.png" class="chest" alt="">
+            <div class="gacha-burst">
+              <img src="assets/fx/start.png" alt="">
+              <img src="assets/fx/flash.png" alt="">
+              <img src="assets/fx/burst.png" alt="">
+              <img src="assets/fx/embers.png" alt="">
+              <img src="assets/fx/sparks.png" alt="">
+            </div>
+          </div>
+          <p class="save-note">Mở rương để nhận cổ vật, trợ thủ hoặc kinh nghiệm thông thạo cho nhân vật.</p>
+          <button id="rollGachaBtn" class="restart-btn" type="button">Mở rương</button>
+          <div id="gachaReward" role="status"></div>
+        </div>
+        <div id="settingsPanel" class="hidden">
+          <details class="control-guide">
+            <summary>Điều khiển &amp; Phím tắt</summary>
+          </details>
+          <div class="settings-records">
+            <div><span>Đợt cao nhất</span><strong></strong></div>
+            <div><span>Quái đã hạ</span><strong></strong></div>
+            <div><span>Đã giải cứu</span><strong></strong></div>
+          </div>
+          <div class="volume-sliders">
+            <label class="slider-row"><span>Hiệu ứng <strong id="lobbySfxVal"></strong></span><input id="lobbySfxSlider" type="range" min="0" max="100"></label>
+            <label class="slider-row"><span>Nhạc nền <strong id="lobbyBgmVal"></strong></span><input id="lobbyBgmSlider" type="range" min="0" max="100"></label>
+            <label class="slider-row"><span>Thu phóng <strong id="lobbyZoomVal">100%</strong></span><input id="lobbyZoomSlider" type="range" min="65" max="135" step="5" value="100"></label>
+          </div>
+          <div class="save-actions">
+            <button type="button" class="mini-cta ghost" id="lobbyAutoPathBtn"></button>
+            <button id="lobbyMotionBtn" class="mini-cta ghost" type="button"></button>
+            <button id="lobbyLowFxBtn" class="mini-cta ghost" type="button"></button>
+            <button id="lobbyStatsToggleBtn" class="mini-cta ghost" type="button"></button>
+            <button id="lobbyDevModeBtn" class="mini-cta ghost" type="button"></button>
+          </div>
+          <p class="save-note">Tiến trình tự lưu trên trình duyệt này. Dùng mã lưu để chuyển sang thiết bị khác.</p>
+          <textarea id="saveCodeBox" class="save-box" rows="3" aria-label="Mã lưu" placeholder="Xuất mã hoặc dán mã vào đây"></textarea>
+          <div class="save-actions">
+            <button id="exportSaveBtn" class="mini-cta" type="button">Xuất mã lưu</button>
+            <button id="importSaveBtn" class="mini-cta ghost" type="button">Nhập mã lưu</button>
+            <button id="resetSaveBtn" class="mini-cta danger" type="button">Đặt lại</button>
+          </div>
+          <div id="saveFeedback" class="save-feedback" role="status"></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="lobby-bottom-cta">
+      <div class="mission-status">
+        <div class="loadout">
+          <strong id="lobbyHeroChip">Abigail</strong>
+          <div id="lobbyArtPreview" class="lobby-art-preview"></div>
+        </div>
+        <div class="playstyle-switcher" role="group" aria-label="Lối chơi">
+          <button id="playManual" class="style-btn active" data-style="manual" type="button">Chơi tay</button>
+          <button id="playAuto" class="style-btn" data-style="auto" type="button">Tự động</button>
+          <select id="strategy" aria-label="Chiến thuật tự động" hidden></select>
+        </div>
+        <div id="modeHint" class="mode-hint" role="status"></div>
+        <button id="dailyHint" type="button" class="daily-hint hidden" aria-haspopup="dialog" aria-controls="weekPanel"></button>
+      </div>
+      <div class="mission-deck">
+        <span class="deck-ring" aria-hidden="true"></span>
+        <div class="mission-group stage-group">
+          <span class="group-label"><img class="group-icon" src="assets/ui/optics.png" alt="">Chiến trường <span id="stageIndex"></span></span>
+          <div class="stage-switcher" role="group" aria-label="Chiến trường">
+            <button class="stage-btn" id="stage-meadow" data-stage="meadow" type="button">Đồng Cỏ</button>
+            <button class="stage-btn" id="stage-nebula" data-stage="nebula" type="button">Căn Cứ Đêm</button>
+            <button class="stage-btn" id="stage-desert" data-stage="desert" type="button">Sa Mạc</button>
+            <button class="stage-btn" id="stage-volcano" data-stage="volcano" type="button">Núi Lửa</button>
+            <button class="stage-btn" id="stage-arctic" data-stage="arctic" type="button">Bắc Cực</button>
+          </div>
+        </div>
+        <div class="mission-group mode-group">
+          <span class="group-label"><img class="group-icon" src="assets/ui/honor.png" alt="">Chế độ</span>
+          <div class="mode-switcher" role="group" aria-label="Chế độ">
+            <button id="modeSurvival" class="mode-btn active" data-mode="survival" type="button">Cơ bản</button>
+            <button id="modeBossRush" class="mode-btn" data-mode="bossrush" type="button">Đấu Boss</button>
+            <button id="modeDaily" class="mode-btn" data-mode="daily" type="button">Thử thách ngày</button>
+          </div>
+        </div>
+        <div class="mission-group diff-group">
+          <span class="group-label"><img class="group-icon" src="assets/ui/training.png" alt="">Độ khó</span>
+          <div class="diff-switcher" role="group" aria-label="Độ khó">
+            <button id="diffEasy" class="diff-btn" data-diff="easy" type="button">Dễ</button>
+            <button id="diffNormal" class="diff-btn active" data-diff="normal" type="button">Trung bình</button>
+            <button id="diffHard" class="diff-btn" data-diff="hard" type="button">Khó</button>
+          </div>
+        </div>
+        <button id="lobbyPlayBtn" class="hero-play-btn" type="button"><span>CHIẾN</span><img src="assets/ui/msa/speed.png" alt=""></button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="weekPanel" aria-labelledby="weekHeading">
+    <form method="dialog">
+      <header><div><small id="weekDate"></small><h2 id="weekHeading">Thử thách ngày</h2></div>
+        <button type="submit" aria-label="Đóng lịch">×</button>
+      </header>
+      <div id="dayRecord"></div>
+      <ol id="weekRows"></ol>
+      <p>Thứ Hai đến thứ Bảy có 3 đợt. Chủ nhật chơi vô hạn. Luật đổi lúc 0 giờ theo máy, trận đang chơi giữ ngày bắt đầu.</p>
+    </form>
+  </dialog>
+
+  <!-- ============== HUD TRONG TRẬN ============== -->
+  <div id="touchStick" aria-hidden="true" hidden><span></span></div>
+  <div id="autoRoute" hidden aria-hidden="true"></div>
+  <div id="gameHud" class="game-hud hidden">
+    <div class="hud-column hud-west">
+      <div class="hud-top-left">
+        <div class="hud-card">
+          <div class="hud-lv-row">
+            <strong id="hudLevel" class="lv-badge">Cấp 1</strong>
+            <div class="exp-bar" aria-label="Kinh nghiệm"><div id="hudExpFill" class="exp-fill"></div></div>
+            <span id="hudExpPct" class="exp-pct">0%</span>
+          </div>
+          <div class="hp-row">
+            <img class="hp-tag" src="./assets/ui/msa/player.png" alt="">
+            <div class="hp-bar">
+              <div id="hudHpTrail" class="hp-trail" aria-hidden="true"></div>
+              <div id="hudHpFill" class="hp-fill"></div>
+            </div>
+            <strong id="hudHpText" class="hp-text">100/100</strong>
+          </div>
+          <div class="hud-gold-row">
+            <span class="gold-dot" aria-hidden="true"></span>
+            <strong id="hudRunGold">0</strong>
+            <span class="gold-sub">Xu</span>
+            <span id="comboBadge" class="combo-badge hidden" aria-label="Chuỗi hạ quái">x0</span>
+          </div>
+        </div>
+        <div id="setBonusStrip" class="set-bonus-strip"></div>
+      </div>
+      <div id="toastStack" class="toast-stack" role="status"></div>
+      <div id="hudStatsBox" class="hud-bottom-left">
+        <div class="mini-stats">
+          <div><img src="./assets/ui/msa/gun.png" alt=""><span>Sát thương</span><strong id="statAtk">100%</strong></div>
+          <div><img src="./assets/ui/msa/power.png" alt=""><span>Tốc đánh</span><strong id="statHaste">100%</strong></div>
+          <div><img src="./assets/ui/msa/crit.png" alt=""><span>Chí mạng</span><strong id="statCrit">8%</strong></div>
+          <div><img src="./assets/ui/msa/run.png" alt=""><span>Tốc chạy</span><strong id="statSpeed">100%</strong></div>
+          <div><img src="./assets/ui/msa/blast.png" alt=""><span>Bùng nổ</span><strong id="statUnleash">100%</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-column hud-middle">
+      <div class="hud-center">
+        <div class="wave-plate">
+          <div class="wave-pill">
+            <span class="wave-name"><strong id="hudWave">Đợt 1</strong><span id="hudWaveName">Khởi Đầu</span></span>
+            <span class="wave-sky"><span id="hudTimeOfDay" class="tod-tag">Sáng</span><span id="hudWeather" class="wx-tag">Quang đãng</span></span>
+            <span class="wave-kills">Đã hạ <strong id="hudKills">0</strong></span>
+            <strong id="hudTimer">00:00</strong>
+          </div>
+          <div id="waveProgressWrap" class="wave-progress-wrap">
+            <div class="wave-progress-track"><div id="waveProgressFill" class="wave-progress-fill"></div></div>
+            <span id="waveStatusText" class="wave-status-text">Còn 34s</span>
+          </div>
+        </div>
+        <div id="bossBar" class="boss-bar hidden">
+          <div class="boss-bar-top"><span id="bossName">BOSS</span><span id="bossHpText">0/0</span></div>
+          <div class="boss-hp-track">
+            <div id="bossHpTrail" class="hp-trail" aria-hidden="true"></div>
+            <div id="bossHpFill" class="boss-hp-fill"></div>
+            <i class="boss-phase-tick" aria-hidden="true"></i><i class="boss-phase-tick" style="left:20%" aria-hidden="true"></i>
+          </div>
+          <div id="bossCue" hidden></div>
+          <div id="rushMembers" hidden aria-label="Các Boss còn lại"></div>
+          <div id="bossTwinTrack" class="boss-hp-track twin hidden" aria-hidden="true">
+            <div id="bossTwinFillA" class="boss-twin-fill a"></div>
+            <div id="bossTwinFillB" class="boss-twin-fill b"></div>
+          </div>
+          <div class="boss-meta-row">
+            <div class="boss-break-track"><div id="bossBreakFill" class="boss-break-fill"></div></div>
+            <div id="bossPartsDots" class="boss-parts" aria-hidden="true"></div>
+          </div>
+          <div id="bossInterruptTrack" class="boss-interrupt-track hidden"><div id="bossInterruptFill" class="boss-interrupt-fill"></div></div>
+        </div>
+        <div id="eventBadge" class="event-badge hidden"></div>
+      </div>
+      <div id="waveBanner" class="wave-banner">
+        <strong id="waveBannerTitle">Đợt 1</strong>
+        <span id="waveBannerSub">Khởi Đầu</span>
+      </div>
+      <div id="skillTooltip" class="skill-tooltip hidden" role="region" aria-labelledby="sttName">
+        <div class="stt-head"><strong id="sttName">Chiêu</strong><span id="sttLevel">Cấp 1</span></div>
+        <p id="sttDesc"></p>
+        <div id="sttSynergy" class="stt-syn hidden"></div>
+      </div>
+      <div id="intermissionBar" class="intermission-bar hidden">
+        <button id="openShopBtn" class="inter-btn shop" type="button">Cửa hàng</button>
+        <button id="startNextWaveBtn" class="inter-btn next" type="button">Sang đợt 2</button>
+      </div>
+      <div class="hud-bottom">
+        <div class="hud-bottom-main">
+          <div id="weaponGauge" class="weapon-gauge hidden">
+            <span id="weaponGaugeLabel" class="wg-label">Hội Tụ</span>
+            <div class="wg-track"><div id="weaponGaugeFill" class="wg-fill"></div></div>
+          </div>
+          <div id="skillBar" class="skill-bar"></div>
+        </div>
+        <button id="autoBtn" class="auto-btn" type="button">
+          <span id="strategyLabel">Tự động</span><strong id="autoState">TẮT</strong>
+        </button>
+      </div>
+    </div>
+
+    <div class="hud-column hud-east">
+      <div class="hud-top-right">
+        <button id="toggleSpeedBtn" class="hud-chip-btn" type="button" title="Tốc độ trận đấu">x1</button>
+        <button id="hudPauseBtn" class="hud-chip-btn icon" type="button" title="Tạm dừng" aria-label="Tạm dừng">
+          <img src="./assets/ui/msa/pause.png" alt="">
+        </button>
+      </div>
+      <div id="devToolbar" class="dev-toolbar hidden" role="group" aria-label="Công cụ thử nghiệm">
+        <button id="devWaveBtn" type="button">Qua đợt</button>
+        <button id="devBossBtn" type="button">Gọi Boss</button>
+        <button id="devGoldBtn" type="button">+500 Xu</button>
+        <button id="devLvBtn" type="button">+1 cấp</button>
+        <button id="devRageBtn" type="button">Đầy nộ</button>
+        <button id="devWxBtn" type="button">Thời tiết</button>
+        <button id="devLightBtn" type="button">Ánh sáng</button>
+      </div>
+      <div class="action-cluster">
+        <div id="assistBar" class="assist-bar"></div>
+        <div class="action-row">
+          <button id="dashBtn" class="act-btn dash" type="button">
+            <img src="./assets/ui/msa/dash.png" alt="">
+            <strong>LƯỚT</strong>
+            <span id="dashCdText">Sẵn sàng</span>
+          </button>
+          <button id="ultBtn" class="act-btn ult" type="button">
+            <img src="./assets/ui/msa/special.png" alt="">
+            <strong>NỘ</strong>
+            <span id="ultPctText">0%</span>
+          </button>
+        </div>
+        <button id="weaponEvoBtn" class="pending-card-btn evo-ready-btn hidden" type="button">
+          <img src="./assets/ui/msa/up.png" alt="">
+          <span>Tiến hóa vũ khí</span>
+        </button>
+        <button id="pendingCardBtn" class="pending-card-btn hidden" type="button">
+          <img src="./assets/ui/msa/support.png" alt="">
+          <span>Thẻ mới (<strong id="pendingCardCount">0</strong>)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="damageFlash" class="damage-flash"></div>
+
+  <!-- ============== MODAL LÊN CẤP / GÓI THẺ ============== -->
+  <div id="levelUpModal" aria-label="Chọn thẻ" class="overlay hidden">
+    <div class="levelup-wrap">
+      <div class="levelup-head">
+        <span id="pendingLvBadge" class="pending-badge">Chọn 1 thẻ</span>
+        <h2 id="levelUpTitle">Lên Cấp!</h2>
+        <div id="rarityOddsBar" class="rarity-odds"></div>
+        <p id="banishHint" class="banish-hint hidden">CHẾ ĐỘ LOẠI BỎ: Bấm vào 1 thẻ bên dưới để xóa vĩnh viễn khỏi trận này</p>
+      </div>
+      <div id="arsenalBar" class="arsenal-bar"></div>
+      <div id="cardRow" class="card-row"></div>
+      <div class="levelup-actions">
+        <button id="rerollBtn" class="sub-btn" type="button"><span id="rerollLabel">Đổi thẻ</span></button>
+        <button id="banishBtn" class="sub-btn warn" type="button"><span id="banishLabel">Loại bỏ (2)</span></button>
+        <button id="burnHandBtn" class="sub-btn danger hidden" type="button">Thiêu hủy 3 thẻ</button>
+        <button id="skipCardBtn" class="sub-btn ghost" type="button">Tái chế (+18 Xu, +15 Nộ)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== MODAL TIẾN HÓA VŨ KHÍ A/B ============== -->
+  <div id="weaponEvoModal" aria-label="Tiến hóa vũ khí" class="overlay hidden">
+    <div class="levelup-wrap evo-wrap">
+      <div class="levelup-head">
+        <span class="pending-badge">Chọn 1 nhánh</span>
+        <h2 id="weaponEvoTitle">Tiến hóa vũ khí</h2>
+      </div>
+      <div id="weaponEvoRow" class="card-row two-col"></div>
+      <div class="levelup-actions">
+        <button id="closeWeaponEvoBtn" class="sub-btn ghost" type="button">Để sau</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== MODAL CỔ VẬT CHIẾN TRƯỜNG ============== -->
+  <div id="relicPickModal" aria-label="Cổ vật chiến trường" class="overlay hidden">
+    <div class="levelup-wrap relic-wrap">
+      <div class="levelup-head">
+        <span id="relicSlotBadge" class="pending-badge">Cổ vật sân 0/3</span>
+        <h2 id="relicPickTitle">Chọn cổ vật</h2>
+      </div>
+      <div id="relicPickRow" class="card-row"></div>
+      <div id="relicFullActions" class="relic-full-actions hidden"></div>
+      <div class="levelup-actions">
+        <button id="relicSalvageBtn" class="sub-btn ghost" type="button">Đổi nhịp (+25 Nộ)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== MODAL CỬA HÀNG XU ============== -->
+  <div id="waveShopModal" aria-label="Cửa hàng" class="overlay hidden">
+    <div class="overlay-card shop-card">
+      <div class="shop-eyebrow">NGHỈ GIỮA ĐỢT</div>
+      <h2 id="waveShopTitle">Chuẩn bị đợt 2</h2>
+      <div class="shop-gold-bar">
+        <span class="gold-dot" aria-hidden="true"></span>
+        <strong id="shopGoldText">0</strong>
+        <span>Xu hiện có</span>
+      </div>
+
+      <div id="shopBuildSummary" class="shop-build-summary"></div>
+
+      <div class="shop-items">
+        <button id="shopOpenPendingBtn" class="shop-item-btn pending-highlight hidden" type="button">
+          <div class="shop-item-ico gold"><img src="./assets/ui/upgrade.png" alt=""></div>
+          <div class="shop-item-meta">
+            <strong>Thẻ lên cấp đang chờ</strong>
+            <span id="shopPendingDesc">Mở chọn thẻ ngay</span>
+          </div>
+          <span class="shop-cost">MIỄN PHÍ</span>
+        </button>
+
+        <div id="shopFeaturedBox" class="shop-featured hidden">
+          <div class="sf-meta">
+            <span id="sfRarity" class="sf-rarity">Hiếm</span>
+            <strong id="sfTitle">Thẻ đặc biệt</strong>
+            <small id="sfDesc"></small>
+          </div>
+          <div class="sf-actions">
+            <button id="sfLockBtn" class="mini-cta ghost" type="button">Khóa</button>
+            <button id="sfBuyBtn" class="mini-cta" type="button">Mua</button>
+          </div>
+        </div>
+
+        <button id="buyPackBtn" class="shop-item-btn" type="button">
+          <div class="shop-item-ico"><img src="./assets/ui/pack.png" alt=""></div>
+          <div class="shop-item-meta">
+            <strong>Gói thẻ ngẫu nhiên</strong>
+            <span id="buyPackLimit">Mở 3 thẻ bài 5 bậc • Giá tăng mỗi lần mua</span>
+          </div>
+          <span id="buyPackCost" class="shop-cost">80 Xu</span>
+        </button>
+
+        <button id="upgradeRarityBtn" class="shop-item-btn" type="button">
+          <div class="shop-item-ico purple"><img src="./assets/ui/fire.png" alt=""></div>
+          <div class="shop-item-meta">
+            <strong>Nâng cấp chiêu đang có</strong>
+            <span>Tăng thẳng +1 cấp cho 1 chiêu ngẫu nhiên</span>
+          </div>
+          <span id="upgradeRarityCost" class="shop-cost">90 Xu</span>
+        </button>
+
+        <button id="buyHealBtn" class="shop-item-btn" type="button">
+          <div class="shop-item-ico heal"><img src="./assets/ui/medicine.png" alt=""></div>
+          <div class="shop-item-meta">
+            <strong>Dược phẩm hồi sức</strong>
+            <span>Hồi ngay 35% Máu tối đa</span>
+          </div>
+          <span id="buyHealCost" class="shop-cost">35 Xu</span>
+        </button>
+      </div>
+
+      <div class="modal-stack">
+        <button id="nextWaveBtn" class="restart-btn" type="button">Sang đợt tiếp theo</button>
+        <button id="closeShopWalkBtn" class="sub-btn ghost full" type="button">Quay lại bản đồ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== MODAL THƯƠNG NHÂN BÍ ẨN ============== -->
+  <div id="merchantModal" aria-label="Thương nhân" class="overlay hidden">
+    <div class="overlay-card">
+      <div class="shop-eyebrow purple">THƯƠNG NHÂN BÍ ẨN</div>
+      <h2>Giao dịch hiếm</h2>
+      <div class="shop-gold-bar">
+        <span class="gold-dot" aria-hidden="true"></span>
+        <strong id="merchGoldText">0</strong>
+        <span>Xu hiện có</span>
+      </div>
+      <div id="merchItems" class="shop-items"></div>
+      <button id="closeMerchBtn" class="sub-btn ghost full" type="button">Rời đi</button>
+    </div>
+  </div>
+
+  <!-- ============== MODAL CHIẾN THẮNG (WAVE 6 → VÔ TẬN) ============== -->
+  <div id="victoryModal" aria-label="Chiến thắng" class="overlay hidden">
+    <div class="overlay-card">
+      <div class="shop-eyebrow gold">CHIẾN THẮNG</div>
+      <img class="mission-result" src="./assets/ui/mission_letters/complete.png" alt="MISSION COMPLETE">
+      <h2>Đã vượt qua đợt 6!</h2>
+      <p class="save-note">Bạn có thể hoàn thành trận để nhận thưởng lớn (+200 Vàng), hoặc tiếp tục chế độ Vô Tận!</p>
+      <div class="dps-box"><div class="dps-title">Sát thương theo chiêu</div>
+        <div id="victoryDpsList" class="dps-list"></div>
+      </div>
+      <div id="victoryHighlights" class="run-highlights"></div>
+      <div class="modal-stack">
+        <button id="continueEndlessBtn" class="restart-btn" type="button">Đánh tiếp Vô Tận</button>
+        <button id="finishVictoryBtn" class="sub-btn ghost full" type="button">Hoàn thành & Nhận thưởng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== MODAL TẠM DỪNG ============== -->
+  <div id="pauseModal" aria-label="Tạm dừng" class="overlay hidden">
+    <div class="overlay-card pause-card">
+      <h2>Tạm dừng</h2>
+      <details class="control-guide">
+        <summary>Điều khiển &amp; Phím tắt</summary>
+      </details>
+
+      <div class="pause-toggles">
+        <button id="toggleDmgBtn" class="sub-btn" type="button">Số ST: BẬT</button>
+        <button id="toggleTargetBtn" class="sub-btn" type="button">Nhắm bắn: Gần nhất</button>
+        <button id="hudMuteBtn" class="sub-btn" type="button">Âm thanh: BẬT</button>
+        <button id="toggleLowFxBtn" class="sub-btn" type="button">Giảm hiệu ứng: TẮT</button>
+        <button id="pauseAutoPathBtn" class="sub-btn" type="button"></button>
+        <button id="toggleStatsBtn" class="sub-btn" type="button">Chỉ số: HIỆN</button>
+      </div>
+
+      <div class="volume-sliders">
+        <label class="slider-row">
+          <span>Hiệu ứng <strong id="pauseSfxVal"></strong></span>
+          <input id="pauseSfxSlider" type="range" min="0" max="100" value="80" />
+        </label>
+        <label class="slider-row">
+          <span>Nhạc nền <strong id="pauseBgmVal"></strong></span>
+          <input id="pauseBgmSlider" type="range" min="0" max="100" value="50" />
+        </label>
+        <label class="slider-row">
+          <span>Thu phóng <strong id="pauseZoomVal">100%</strong></span>
+          <input id="pauseZoomSlider" type="range" min="65" max="135" step="5" value="100" />
+        </label>
+      </div>
+
+      <div class="dps-box">
+        <div class="dps-title">Thống kê sát thương chiêu</div>
+        <div id="pauseDpsList" class="dps-list"></div>
+      </div>
+
+      <div class="modal-stack">
+        <button id="resumeBtn" class="restart-btn" type="button">Tiếp tục</button>
+        <button id="pauseRestartBtn" class="sub-btn full" type="button">Chơi lại ván này</button>
+        <button id="pauseLobbyBtn" class="sub-btn ghost full" type="button">Về sảnh chính</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== MODAL TỔNG KẾT ============== -->
+  <div id="gameOverOverlay" aria-label="Tổng kết" class="overlay hidden">
+    <div class="overlay-card pause-card">
+      <img class="mission-result" id="missionResult" alt="">
+      <h1 id="gameOverTitle" class="sr-only"></h1>
+      <div class="summary-grid">
+        <div class="summary-item"><span class="summary-label">Thời gian</span><strong id="finalTime">00:00</strong></div>
+        <div class="summary-item"><span class="summary-label">Đạt tới</span><strong id="finalWave">Đợt 1</strong></div>
+        <div class="summary-item"><span class="summary-label">Quái đã hạ</span><strong id="finalKills">0</strong></div>
+        <div class="summary-item highlight"><span class="summary-label">Xu cộng kho</span><strong id="finalGold">+0</strong></div>
+      </div>
+
+      <div class="dps-box">
+        <div class="dps-title">Thống kê sát thương từng chiêu</div>
+        <div id="finalDpsList" class="dps-list"></div>
+      </div>
+      <div id="finalHighlights" class="run-highlights"></div>
+      <div class="modal-stack">
+        <button id="restartBtn" class="restart-btn" type="button">Chơi lại</button>
+        <button id="backLobbyBtn" class="sub-btn ghost full" type="button">Về sảnh chính</button>
+      </div>
+    </div>
+  </div>
+
+  <template id="controlBindings">
+    <dl class="control-map">
+      <dt>Di chuyển</dt><dd><kbd>WASD</kbd> / <kbd>Mũi tên</kbd></dd>
+      <dt>Chọn điểm đến</dt><dd>Click chuột</dd>
+      <dt>Di chuyển liên tục</dt><dd>Kéo trên màn hình</dd>
+      <dt>Lướt</dt><dd><kbd>Space</kbd></dd>
+      <dt>Dùng Nộ</dt><dd><kbd>R</kbd></dd>
+      <dt>Chi viện</dt><dd><kbd>Q</kbd> / <kbd>E</kbd></dd>
+      <dt>Sang đợt</dt><dd><kbd>Enter</kbd></dd>
+      <dt>Chọn thẻ</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd>
+      <dt>Đốt 3 thẻ (Lò Đốt Thẻ)</dt><dd><kbd>4</kbd></dd>
+      <dt>Khóa nhánh thẻ</dt><dd><kbd>F</kbd></dd>
+      <dt>Đổi thẻ</dt><dd><kbd>R</kbd></dd>
+      <dt>Tạm dừng / tiếp tục</dt><dd><kbd>Esc</kbd></dd>
+    </dl>
+    <p>Tay cầm dùng cần trái hoặc D-pad để di chuyển, A để lướt, Y để dùng Nộ, LB/RB để chi viện và Start để tạm dừng.</p>
+  </template>
+
+  <!-- Classic scripts: 4-tier DAG (no ES modules) -->
+  <!-- Tier 1: Data -->
+  <script src="./src/data/constants.js"></script>
+  <script src="./src/data/heroes.js"></script>
+  <script src="./src/data/weapons.js"></script>
+  <script src="./src/data/relics.js"></script>
+  <script src="./src/data/cards.js"></script>
+  <script src="./src/data/enemies.js"></script>
+  <script src="./src/config.js"></script>
+  <!-- Tier 2: EventBus, Core, Save, Graphics -->
+  <script src="./src/systems.js"></script>
+  <script src="./src/assets.js"></script>
+  <script src="./src/data/audio.js"></script>
+  <script src="./src/audio.js"></script>
+  <script src="./src/save.js"></script>
+  <script src="./src/render/structures.js"></script>
+  <script src="./src/render/backdrop.js"></script>
+  <script src="./src/sprites.js"></script>
+  <script src="./src/ui.js"></script>
+  <!-- Tier 3: Combat Systems -->
+  <script src="./src/systems/spatial-grid.js"></script>
+  <script src="./src/systems/projectiles.js"></script>
+  <script src="./src/systems/boss-mechanics.js"></script>
+  <script src="./src/systems/boss-ai.js"></script>
+  <script src="./src/systems/autopilot.js"></script>
+  <script src="./src/systems/weapons.js"></script>
+  <script src="./src/systems/relics.js"></script>
+  <script src="./src/systems/cards.js"></script>
+  <script src="./src/systems/card-effects.js"></script>
+  <script src="./src/systems/ui-fx.js"></script>
+  <script src="./src/systems/vfx.js"></script>
+  <!-- Tier 4: Main Loop & UI -->
+  <script src="./src/ui/mission.js"></script>
+  <script src="./src/ui/lobby.js"></script>
+  <script src="./src/ui/modals.js"></script>
+  <script src="./src/systems/waves.js"></script>
+  <script src="./src/render/scenery.js"></script>
+  <script src="./src/render/world.js"></script>
+  <script src="./src/game.js"></script>
+</body>
+</html>

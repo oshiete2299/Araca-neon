@@ -1,0 +1,11 @@
+{
+  "name": "Arcane Neon",
+  "short_name": "Arcane Neon",
+  "description": "Web game 2.5D Action Roguelite tiếng Việt",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d131a",
+  "theme_color": "#0d131a",
+  "lang": "vi"
+}
